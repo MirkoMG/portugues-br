@@ -6,7 +6,7 @@ Una app para aprender portugués brasileño diseñada para hispanohablantes. Apr
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0-3178c6?style=flat&logo=typescript)](https://www.typescriptlang.org/)
 [![Python](https://img.shields.io/badge/Python-3.11-3776ab?style=flat&logo=python)](https://www.python.org/)
 
-🇺🇸 [Read in English](README.md)
+🇺🇸 [Leer en inglés](README.md)
 
 ## Características
 

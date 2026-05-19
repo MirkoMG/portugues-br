@@ -6,6 +6,8 @@ A Portuguese learning app for Spanish speakers. Learn Brazilian Portuguese throu
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0-3178c6?style=flat&logo=typescript)](https://www.typescriptlang.org/)
 [![Python](https://img.shields.io/badge/Python-3.11-3776ab?style=flat&logo=python)](https://www.python.org/)
 
+🇪🇸 [Read in Spanish](README.es.md)
+
 ## Features
 
 - 📚 **300 Words** in 10 progressive levels
