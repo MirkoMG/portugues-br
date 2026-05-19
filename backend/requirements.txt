@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+kokoro
+torch
+numpy
+python-multipart

@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Português BR - Complete Architecture Documentation</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #009c3b 0%, #ffdf00 50%, #002776 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+        }
+        
+        h1 {
+            color: #009c3b;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+        
+        h2 {
+            color: #002776;
+            margin: 50px 0 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #ffdf00;
+            font-size: 1.8rem;
+        }
+        
+        h3 {
+            color: #009c3b;
+            margin: 30px 0 15px;
+            font-size: 1.3rem;
+        }
+        
+        h4 {
+            color: #f57c00;
+            margin: 20px 0 10px;
+            font-size: 1.1rem;
+        }
+        
+        .diagram {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            overflow-x: auto;
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: #f8f9fa;
+            border-radius: 20px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 5px;
+        }
+        
+        .section {
+            margin: 40px 0;
+            padding: 30px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e8f5e9 100%);
+            border-radius: 15px;
+        }
+        
+        code {
+            background: #263238;
+            color: #ffdf00;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.9em;
+        }
+        
+        pre {
+            background: #263238;
+            color: #e0e0e0;
+            padding: 20px;
+            border-radius: 10px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+        
+        .flow-step {
+            background: white;
+            padding: 20px 25px;
+            margin: 15px 0;
+            border-radius: 12px;
+            border-left: 5px solid #009c3b;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .flow-step strong {
+            color: #002776;
+            font-size: 1.1rem;
+        }
+        
+        .arrow {
+            text-align: center;
+            color: #002776;
+            font-size: 1.8rem;
+            margin: 5px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        
+        th {
+            background: #002776;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+        
+        tr:hover {
+            background: #e3f2fd;
+        }
+        
+        .note {
+            background: #fff9c4;
+            border-left: 4px solid #f57c00;
+            padding: 15px 20px;
+            margin: 20px 0;
+            border-radius: 0 10px 10px 0;
+        }
+        
+        .warning {
+            background: #ffebee;
+            border-left: 4px solid #d32f2f;
+            padding: 15px 20px;
+            margin: 20px 0;
+            border-radius: 0 10px 10px 0;
+        }
+        
+        .success {
+            background: #e8f5e9;
+            border-left: 4px solid #388e3c;
+            padding: 15px 20px;
+            margin: 20px 0;
+            border-radius: 0 10px 10px 0;
+        }
+        
+        ul, ol {
+            margin: 15px 0;
+            padding-left: 30px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        .highlight {
+            background: linear-gradient(120deg, #fff9c4 0%, #ffeb3b 100%);
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+        
+        .emoji {
+            font-size: 1.2em;
+        }
+        
+        .toc {
+            background: #e8f5e9;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        
+        .toc h4 {
+            margin-top: 0;
+            color: #009c3b;
+        }
+        
+        .toc a {
+            color: #002776;
+            text-decoration: none;
+            display: block;
+            padding: 5px 0;
+        }
+        
+        .toc a:hover {
+            color: #009c3b;
+        }
+        
+        .header-badge {
+            background: #009c3b;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <span class="header-badge">🇧🇷 Português BR</span>
+        <h1>Complete Architecture Documentation</h1>
+        <p class="subtitle">A comprehensive guide to understanding how the Portuguese learning app works</p>
+        
+        <!-- Table of Contents -->
+        <div class="toc">
+            <h4>📚 Table of Contents</h4>
+            <a href="#section1">1. System Overview - High Level Architecture</a>
+            <a href="#section2">2. User Flow - Step by Step</a>
+            <a href="#section3">3. Data Structures</a>
+            <a href="#section4">4. Initialization Flow</a>
+            <a href="#section5">5. Storage - IndexedDB</a>
+            <a href="#section6">6. State Management - Zustand</a>
+            <a href="#section7">7. Audio System - Kokoro TTS</a>
+            <a href="#section8">8. Component Hierarchy</a>
+            <a href="#section9">9. Complete System Diagram</a>
+            <a href="#section10">10. Technology Summary</a>
+        </div>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: #e3f2fd; border: 2px solid #1976d2;"></div>
+                <span>Frontend (Browser)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #fff3e0; border: 2px solid #f57c00;"></div>
+                <span>Local Storage</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #e8f5e9; border: 2px solid #388e3c;"></div>
+                <span>Backend Server</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #fce4ec; border: 2px solid #c2185b;"></div>
+                <span>Data Layer</span>
+            </div>
+        </div>
+        
+        <!-- Section 1: System Overview -->
+        <h2 id="section1">1. System Overview - High Level Architecture</h2>
+        <p>This section provides a high-level view of the entire application, showing how the different components interact with each other.</p>
+        
+        <div class="diagram">
+            <div class="mermaid">
+flowchart TB
+    subgraph Client["CLIENT - Browser (Next.js)"]
+        direction TB
+        
+        subgraph FrontendApp["Frontend Application"]
+            UI["React UI Components<br/>Pages & Views"]
+            State["Zustand State<br/>Management"]
+            Audio["Audio Player<br/>Web Audio API"]
+        end
+        
+        subgraph LocalStorage["Local Storage (IndexedDB)"]
+            DB[("IndexedDB<br/>portuguese-br-db")]
+            WordsStore["words<br/>ObjectStore"]
+            ProgressStore["progress<br/>ObjectStore"]
+            AudioStore["audio cache<br/>ObjectStore"]
+        end
+    end
+    
+    subgraph Server["SERVER - Python Backend"]
+        direction TB
+        
+        FastAPI["FastAPI Server<br/>http://localhost:8000"]
+        
+        subgraph Endpoints["REST API Endpoints"]
+            TTS["GET /tts<br/>text=&voice="]
+            Voices["GET /voices"]
+            Health["GET /health"]
+        end
+        
+        KokoroEngine["Kokoro TTS Engine<br/>lang_code='p'<br/>Brazilian Portuguese"]
+    end
+    
+    subgraph DataFiles["Static Data Files"]
+        WordsData["words.ts<br/>300 words<br/>10 levels"]
+        PronData["pronunciation.ts<br/>Spanish phonetic<br/>pronunciations"]
+    end
+    
+    %% Connections
+    UI --> State
+    State --> LocalStorage
+    State --> Audio
+    Audio --> Server
+    
+    DataFiles --> State
+    DataFiles --> UI
+    
+    LocalStorage --> DB
+    DB --> WordsStore
+    DB --> ProgressStore
+    DB --> AudioStore
+    
+    Server --> FastAPI
+    FastAPI --> Endpoints
+    Endpoints --> KokoroEngine
+    
+    %% Styling
+    classDef frontend fill:#e3f2fd,stroke:#1976d2,stroke-width:3px
+    classDef storage fill:#fff3e0,stroke:#f57c00,stroke-width:3px
+    classDef backend fill:#e8f5e9,stroke:#388e3c,stroke-width:3px
+    classDef data fill:#fce4ec,stroke:#c2185b,stroke-width:3px
+    
+    class Client,FrontendApp,UI,State,Audio frontend
+    class Server,FastAPI,Endpoints,TTS,Voices,Health,KokoroEngine backend
+    class LocalStorage,DB,WordsStore,ProgressStore,AudioStore storage
+    class DataFiles,WordsData,PronData data
+            </div>
+        </div>
+        
+        <div class="section">
+            <h3>What is this diagram showing?</h3>
+            <p>The application consists of three main parts:</p>
+            <ol>
+                <li><strong>Client (Browser)</strong> - The Next.js frontend that users interact with</li>
+                <li><strong>Server (Python)</strong> - The backend that generates audio using Kokoro TTS</li>
+                <li><strong>Data Files</strong> - Static TypeScript files containing the 300 words</li>
+            </ol>
+            
+            <h4>Key Points:</h4>
+            <ul>
+                <li>All user data is stored locally in the browser using <strong>IndexedDB</strong></li>
+                <li>The app works <strong>offline</strong> after the first load (except for audio)</li>
+                <li>Audio is generated on-demand by the Python server</li>
+                <li>The server must be running for audio to work (localhost:8000)</li>
+            </ul>
+        </div>
+        
+        <!-- Section 2: User Flow -->
+        <h2 id="section2">2. User Flow - Step by Step</h2>
+        <p>This section shows exactly what happens when a user learns a new word, from clicking on the word to marking it as learned.</p>
+        
+        <div class="diagram">
+            <div class="mermaid">
+sequenceDiagram
+    participant User
+    participant UI as UI Component
+    participant Store as Zustand Store
+    participant DB as IndexedDB
+    participant Server as TTS Server
+    
+    %% Step 1: User opens app
+    Note over User,Store: STEP 1: App Initialization
+    User->>UI: Opens browser to localhost:3000
+    UI->>Store: initialize()
+    Store->>DB: getAllWords()
+    DB-->>Store: existing words (if any)
+    
+    alt No words in DB
+        Store->>DB: save all words from words.ts
+        DB-->>Store: saved
+    end
+    
+    Store->>DB: getProgress()
+    DB-->>Store: user progress
+    Store-->>UI: state updated
+    UI->>UI: render levels list
+    
+    %% Step 2: User selects a level
+    Note over User,Store: STEP 2: User selects a level
+    User->>UI: Click on "Nivel 1: Saludos"
+    UI->>Store: setState({ currentLevel: 1 })
+    UI->>UI: navigate to words view
+    Store->>DB: getWordsByLevel(1)
+    DB-->>Store: 30 words for level 1
+    Store-->>UI: words list
+    
+    %% Step 3: User clicks a word
+    Note over User,UI: STEP 3: User clicks on a word
+    User->>UI: Click on "Olá" word
+    UI->>UI: setView('flashcard')
+    UI->>UI: setSelectedWord(word)
+    UI->>UI: render flashcard front (green card)
+    
+    %% Step 4: User plays audio
+    Note over User,Server: STEP 4: User plays audio
+    User->>UI: Click "🔊 Ouvir palavra"
+    UI->>Server: GET /tts?text=Olá&voice=pf_dora
+    Server->>KokoroEngine: generateAudio("Olá", "pf_dora")
+    KokoroEngine-->>Server: audio/wav binary
+    Server-->>UI: audio response
+    UI->>Audio: audio.play()
+    User->>User: hears "Olá" in Portuguese
+    
+    %% Step 5: User flips the card
+    Note over User,UI: STEP 5: User flips card to see phrase
+    User->>UI: Tap on card to flip
+    UI->>UI: setIsFlipped(true)
+    UI->>UI: render flashcard back (blue card)
+    UI->>UI: show phrase + Spanish pronunciation
+    
+    %% Step 6: User plays phrase audio
+    Note over User,Server: STEP 6: User plays phrase audio
+    User->>UI: Click "🔊 Ouvir frase"
+    UI->>Server: GET /tts?text=Olá, tudo bem?&voice=pf_dora
+    Server-->>UI: audio response
+    UI->>Audio: audio.play()
+    User->>User: hears phrase in Portuguese
+    
+    %% Step 7: User marks as learned
+    Note over User,DB: STEP 7: User marks word as learned
+    User->>UI: Click "✓ Marcar como aprendido"
+    UI->>Store: markAsLearned(word.id)
+    
+    Store->>DB: updateWord({id: 1, learned: true})
+    DB-->>Store: word updated
+    
+    Store->>DB: saveProgress({totalLearned: 1, levelStats[1].learned: 1})
+    DB-->>Store: progress saved
+    
+    Store-->>UI: state updated
+    UI->>UI: show "✓ Ya aprendido"
+    UI->>UI: update progress bar
+    
+    Note over User,UI: STEP 8: Completion check
+    UI->>UI: learnedInLevel === currentLevelWords.length?
+    alt All 30 words learned
+        UI->>UI: Show "Desbloquear siguiente nivel" button
+    else More words to learn
+        UI->>UI: Continue showing words
+    end
+            </div>
+        </div>
+        
+        <!-- Section 3: Data Structures -->
+        <h2 id="section3">3. Data Structures</h2>
+        <p>This section shows the exact structure of all data types used in the application.</p>
+        
+        <div class="diagram">
+            <div class="mermaid">
+classDiagram
+    class Word {
+        +number id
+        +number level
+        +string portuguese
+        +string spanishCognate?
+        +string spanishMeaning
+        +string phrase
+        +string phraseMeaning
+        +string category
+        +boolean learned
+        +number timesReviewed
+        
+        getSpanishMeaning() string
+        isLearned() boolean
+    }
+    
+    class UserProgress {
+        +number currentLevel
+        +number totalLearned
+        +number streak
+        +string lastStudyDate
+        +object levelStats
+        
+        addLearnedWord(level) void
+        updateStreak() void
+    }
+    
+    class Level {
+        +number id
+        +string title
+        +string description
+        +Word[] words
+        
+        getProgress() number
+        isUnlocked(userLevel) boolean
+    }
+    
+    class Voice {
+        +string id
+        +string name
+        +string gender
+        +string emoji
+        
+        getDisplayName() string
+    }
+    
+    Word "30" -- "1" Level : belongs to
+    UserProgress "1" -- "10" Level : tracks progress for
+            </div>
+        </div>
+        
+        <div class="section">
+            <h3>Word Object Example</h3>
+            <pre>{
+  "id": 1,
+  "level": 1,
+  "portuguese": "Olá",
+  "spanishCognate": "hola",
+  "spanishMeaning": "hola",
+  "phrase": "Olá, tudo bem?",
+  "phraseMeaning": "Hola, ¿cómo estás?",
+  "category": "saludos",
+  "learned": true,
+  "timesReviewed": 3
+}</pre>
+            
+            <h3>UserProgress Object Example</h3>
+            <pre>{
+  "currentLevel": 2,
+  "totalLearned": 45,
+  "streak": 5,
+  "lastStudyDate": "2026-05-06",
+  "levelStats": {
+    "1": { "learned": 30, "reviewed": 45 },
+    "2": { "learned": 15, "reviewed": 20 },
+    "3": { "learned": 0, "reviewed": 0 },
+    "4": { "learned": 0, "reviewed": 0 },
+    "5": { "learned": 0, "reviewed": 0 },
+    "6": { "learned": 0, "reviewed": 0 },
+    "7": { "learned": 0, "reviewed": 0 },
+    "8": { "learned": 0, "reviewed": 0 },
+    "9": { "learned": 0, "reviewed": 0 },
+    "10": { "learned": 0, "reviewed": 0 }
+  }
+}</pre>
+        </div>
+        
+        <!-- Section 4: Initialization Flow -->
+        <h2 id="section4">4. Initialization Flow</h2>
+        <p>This section explains exactly what happens when the app first loads in the browser.</p>
+        
+        <div class="flow-step">
+            <strong>Step 1: User Opens the App</strong><br>
+            The user navigates to <code>http://localhost:3000</code> in their browser. Next.js renders the Home component in server-side rendering, but the actual data loading happens on the client side.
+        </div>
+        <div class="arrow">↓</div>
+        <div class="flow-step">
+            <strong>Step 2: Component Mounts - initialize() is called</strong><br>
+            The <code>useEffect</code> hook in <code>page.tsx</code> calls <code>initialize()</code> from the Zustand store. This triggers the data loading process.
+        </div>
+        <div class="arrow">↓</div>
+        <div class="flow-step">
+            <strong>Step 3: Check IndexedDB for existing words</strong><br>
+            The store calls <code>getAllWords()</code> from <code>lib/db.ts</code> which queries the IndexedDB 'words' object store. If words exist, they're returned; if not, an empty array is returned.
+        </div>
+        <div class="arrow">↓</div>
+        <div class="flow-step">
+            <strong>Step 4: First-time setup (if needed)</strong><br>
+            <strong>If no words exist:</strong>
+            <ul>
+                <li>Load all 300 words from <code>data/words.ts</code></li>
+                <li>Loop through each word and save to IndexedDB using <code>updateWord(word)</code></li>
+                <li>After saving all, call <code>getAllWords()</code> again to get the complete list</li>
+            </ul>
+            <strong>If words exist:</strong> Skip to step 5
+        </div>
+        <div class="arrow">↓</div>
+        <div class="flow-step">
+            <strong>Step 5: Load User Progress</strong><br>
+            The store calls <code>getProgress()</code> to retrieve the user's progress from IndexedDB. If no progress exists, the default progress is used (currentLevel: 1, totalLearned: 0, streak: 0).
+        </div>
+        <div class="arrow">↓</div>
+        <div class="flow-step">
+            <strong>Step 6: Set State</strong><br>
+            The Zustand store updates its state with:
+            <ul>
+                <li><code>words</code>: Array of all 300 words</li>
+                <li><code>progress</code>: User's progress object</li>
+                <li><code>currentLevel</code>: Current level (1-10)</li>
+                <li><code>isLoading</code>: Set to false</li>
+            </ul>
+        </div>
+        <div class="arrow">↓</div>
+        <div class="flow-step">
+            <strong>Step 7: UI Renders</strong><br>
+            With the state updated, the React component re-renders and displays the main screen showing:
+            <ul>
+                <li>The 10 levels with progress indicators</li>
+                <li>Total words learned count</li>
+                <li>Current streak</li>
+                <li>Continue learning button</li>
+            </ul>
+        </div>
+        
+        <div class="note">
+            <strong>Key Insight:</strong> The app NEVER overwrites existing progress! If the user has already learned 45 words, those remain learned even after closing and reopening the browser. The IndexedDB persists all data locally.
+        </div>
+        
+        <!-- Section 5: Storage -->
+        <h2 id="section5">5. Storage - IndexedDB</h2>
+        <p>This section explains how the local database works and the schema used.</p>
+        
+        <div class="diagram">
+            <div class="mermaid">
+erDiagram
+    WORD ||--|| LEVEL : belongs_to
+    USER ||--|{ WORD : learns
+    
+    WORD {
+        int id PK "Unique word ID"
+        int level FK "Level 1-10"
+        string portuguese "Portuguese word"
+        string spanishCognate "Similar Spanish word"
+        string spanishMeaning "Spanish translation"
+        string phrase "Example phrase"
+        string phraseMeaning "Phrase translation"
+        string category "Word category"
+        bool learned "Has user learned it?"
+        int timesReviewed "How many times reviewed"
+    }
+    
+    LEVEL {
+        int id PK "Level number"
+        string title "Level title"
+        string description "Level description"
+    }
+    
+    USER_PROGRESS {
+        int currentLevel "Current unlocked level"
+        int totalLearned "Total words learned"
+        int streak "Days in a row"
+        string lastStudyDate "Last study date"
+        json levelStats "Stats per level"
+    }
+    
+    AUDIO_CACHE {
+        int wordId PK "Word ID"
+        string audioUrl "Cached audio URL"
+    }
+            </div>
+        </div>
+        
+        <div class="section">
+            <h3>Database Operations</h3>
+            
+            <h4>Reading Words</h4>
+            <pre>// Get all words
+const words = await getAllWords();
+
+// Get words for specific level
+const levelWords = await getWordsByLevel(1);</pre>
+            
+            <h4>Updating a Word</h4>
+            <pre>// Mark word as learned
+const updatedWord = { ...word, learned: true };
+await updateWord(updatedWord);</pre>
+            
+            <h4>Saving Progress</h4>
+            <pre>// Save user progress
+await saveProgress({
+  currentLevel: 2,
+  totalLearned: 45,
+  streak: 5,
+  lastStudyDate: "2026-05-06",
+  levelStats: { ... }
+});</pre>
+            
+            <h4>Caching Audio</h4>
+            <pre>// Save audio for offline use
+await saveAudioCache(wordId, audioUrl);
+
+// Get cached audio
+const cachedAudio = await getAudioCache(wordId);</pre>
+        </div>
+        
+        <div class="warning">
+            <strong>Note:</strong> Currently, audio is not cached. Each audio request goes to the server. This could be optimized in the future to cache audio files in IndexedDB for offline playback.
+        </div>
+        
+        <!-- Section 6: State Management -->
+        <h2 id="section6">6. State Management - Zustand</h2>
+        <p>Zustand is a small, fast, and scalable state management solution. This section explains the store structure.</p>
+        
+        <div class="diagram">
+            <div class="mermaid">
+flowchart LR
+    subgraph Store["Zustand Store - useAppStore"]
+        direction TB
+        
+        State["State Properties"]
+        S1["words: Word[]"]
+        S2["progress: UserProgress"]
+        S3["currentLevel: number"]
+        S4["isLoading: boolean"]
+        
+        Actions["Actions"]
+        A1["initialize()"]
+        A2["markAsLearned(id)"]
+        A3["markAsReviewed(id)"]
+        A4["completeLevel(level)"]
+        A5["getCurrentLevelWords()"]
+        A6["getLearnedCount()"]
+        
+        State --> Actions
+    end
+    
+    subgraph Effects["Effects on State Change"]
+        E1["Triggers UI re-render"]
+        E2["Saves to IndexedDB"]
+        E3["Updates progress bar"]
+    end
+    
+    Actions --> E1
+    Actions --> E2
+    Actions --> E3
+    
+    classDef store fill:#e3f2fd,stroke:#1976d2
+    classDef action fill:#c8e6c9,stroke:#388e3c
+    classDef effect fill:#fff9c4,stroke:#f57c00
+    
+    class State,S1,S2,S3,S4 store
+    class Actions,A1,A2,A3,A4,A5,A6 action
+    class Effects,E1,E2,E3 effect
+            </div>
+        </div>
+        
+        <div class="section">
+            <h3>Store Code Structure</h3>
+            <pre>// src/store/useAppStore.ts
+
+interface AppState {
+  // State
+  words: Word[];
+  progress: UserProgress;
+  currentLevel: number;
+  isLoading: boolean;
+  
+  // Actions
+  initialize: () => Promise<void>;
+  markAsLearned: (wordId: number) => Promise<void>;
+  markAsReviewed: (wordId: number) => Promise<void>;
+  completeLevel: (level: number) => Promise<void>;
+  getCurrentLevelWords: () => Word[];
+  getLearnedCount: () => number;
+}
+
+export const useAppStore = create<AppState>((set, get) => ({
+  // Initial state
+  words: [],
+  progress: defaultProgress,
+  currentLevel: 1,
+  isLoading: true,
+  
+  // Initialize - loads data from IndexedDB
+  initialize: async () => {
+    // ... loads words and progress
+  },
+  
+  // Mark word as learned
+  markAsLearned: async (wordId) => {
+    // ... updates word and progress in IndexedDB
+  },
+  
+  // ... other actions
+}));</pre>
+        </div>
+        
+        <!-- Section 7: Audio System -->
+        <h2 id="section7">7. Audio System - Kokoro TTS</h2>
+        <p>This section explains how the text-to-speech system works.</p>
+        
+        <div class="flow-step">
+            <strong>How it works:</strong><br>
+            When the user clicks an audio button, the frontend makes an HTTP request to the Python backend server running on port 8000. The backend uses Kokoro TTS to generate audio from text.
+        </div>
+        
+        <div class="section">
+            <h3>Audio Request Flow</h3>
+            
+            <h4>1. User clicks audio button</h4>
+            <pre>// In page.tsx
+const playAudio = async (text: string) => {
+  const response = await fetch(
+    `http://localhost:8000/tts?text=${encodeURIComponent(text)}&voice=pf_dora`
+  );
+  
+  if (response.ok) {
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    audio.play();
+  }
+};</pre>
+            
+            <h4>2. Backend receives request</h4>
+            <pre># In main.py
+@app.get("/tts")
+async def text_to_speech(text: str = Query(...), voice: str = Query("pf_dora")):
+    # Generate audio using Kokoro
+    result = list(pipeline(text, voice=voice))
+    
+    # Convert tensor to WAV
+    audio_tensor = result[0].output.audio
+    wav_data = tensor_to_wav(audio_tensor)
+    
+    # Return audio
+    return Response(content=wav_data, media_type="audio/wav")</pre>
+            
+            <h4>3. Kokoro generates audio</h4>
+            <ul>
+                <li>Kokoro is a neural text-to-speech model</li>
+                <li>It takes Portuguese text and generates speech</li>
+                <li>Language code 'p' specifies Brazilian Portuguese</li>
+                <li>Voice 'pf_dora' is a female voice</li>
+            </ul>
+        </div>
+        
+        <div class="section">
+            <h3>Available Voices</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Voice ID</th>
+                        <th>Name</th>
+                        <th>Gender</th>
+                        <th>Emoji</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>pf_dora</code></td>
+                        <td>Dora</td>
+                        <td>Female</td>
+                        <td>👩</td>
+                    </tr>
+                    <tr>
+                        <td><code>pm_alex</code></td>
+                        <td>Alex</td>
+                        <td>Male</td>
+                        <td>👨</td>
+                    </tr>
+                    <tr>
+                        <td><code>pm_santa</code></td>
+                        <td>Santa</td>
+                        <td>Male</td>
+                        <td>👴</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="note">
+            <strong>Note:</strong> The audio system requires the Python backend to be running. If the backend is not running, the app will display an error but still allow users to see the words and phrases (just without audio).
+        </div>
+        
+        <!-- Section 8: Component Hierarchy -->
+        <h2 id="section8">8. Component Hierarchy</h2>
+        
+        <div class="diagram">
+            <div class="mermaid">
+flowchart TB
+    subgraph App["Next.js App"]
+        Home["Home Page<br/>(page.tsx)"]
+        
+        subgraph Views["Views"]
+            LevelsView["Levels View<br/>(default)"]
+            WordsView["Words List View"]
+            FlashcardView["Flashcard View"]
+        end
+        
+        subgraph Components["Components"]
+            VoiceSelector["Voice Selector"]
+            ProgressBar["Progress Bar"]
+            LevelCard["Level Card"]
+            WordCard["Word Card"]
+            FlashCard["Flash Card"]
+        end
+        
+        subgraph Hooks["Hooks & Stores"]
+            useAppStore["useAppStore<br/>(Zustand)"]
+            initialize["initialize()"]
+            markAsLearned["markAsLearned()"]
+        end
+        
+        subgraph Lib["Library Functions"]
+            db["db.ts<br/>(IndexedDB)"]
+            types["types.ts"]
+            pronunciations["pronunciation.ts"]
+        end
+    end
+    
+    Home --> Views
+    Views --> Components
+    Components --> Hooks
+    Hooks --> Lib
+    
+    classDef app fill:#e3f2fd,stroke:#1976d2
+    classDef view fill:#c8e6c9,stroke:#388e3c
+    classDef comp fill:#fff9c4,stroke:#f57c00
+    classDef hook fill:#fce4ec,stroke:#c2185b
+    classDef lib fill:#e1f5fe,stroke:#0288d1
+    
+    class App,Home app
+    class Views,LevelsView,WordsView,FlashcardView view
+    class Components,VoiceSelector,ProgressBar,LevelCard,WordCard,FlashCard comp
+    class Hooks,useAppStore,initialize,markAsLearned hook
+    class Lib,db,types,pronunciations lib
+            </div>
+        </div>
+        
+        <div class="section">
+            <h3>Component Responsibilities</h3>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>Component</th>
+                        <th>Responsibility</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Home</strong></td>
+                        <td>Main page, manages view state (levels/words/flashcard)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Levels View</strong></td>
+                        <td>Displays all 10 levels with progress</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Words View</strong></td>
+                        <td>Shows all words in current level</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Flashcard View</strong></td>
+                        <td>Displays single word with flip animation, audio buttons</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Voice Selector</strong></td>
+                        <td>Allows user to switch between Dora/Alex/Santa voices</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Progress Bar</strong></td>
+                        <td>Visualizes learning progress</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Section 9: Complete System Diagram -->
+        <h2 id="section9">9. Complete System Diagram</h2>
+        <p>A complete diagram showing all components and their interactions.</p>
+        
+        <div class="diagram">
+            <div class="mermaid">
+flowchart TB
+    subgraph Browser["BROWSER - Client Side"]
+        direction TB
+        
+        NextJS["Next.js Application"]
+        
+        subgraph Pages["Pages"]
+            HomePage["Home Page<br/>(page.tsx)"]
+        end
+        
+        subgraph Components["React Components"]
+            UI["User Interface"]
+        end
+        
+        subgraph State["Zustand Store"]
+            Store["useAppStore"]
+        end
+        
+        subgraph Data["Data Layer"]
+            DBClient["IndexedDB Client<br/>(idb library)"]
+        end
+        
+        subgraph Audio["Audio Layer"]
+            AudioPlayer["Web Audio API"]
+        end
+    end
+    
+    subgraph Backend["BACKEND - Python Server"]
+        FastAPIServer["FastAPI Server<br/>(port 8000)"]
+        
+        subgraph API["API Endpoints"]
+            GET_TTS["GET /tts"]
+            GET_VOICES["GET /voices"]
+            GET_HEALTH["GET /health"]
+        end
+        
+        Kokoro["Kokoro TTS<br/>Pipeline"]
+    end
+    
+    subgraph Files["Static Files"]
+        WordsFile["words.ts<br/>(300 words)"]
+        PronFile["pronunciation.ts<br/>(pronunciations)"]
+    end
+    
+    %% Browser connections
+    HomePage --> UI
+    UI --> Store
+    Store --> DBClient
+    Store --> AudioPlayer
+    AudioPlayer --> Backend
+    
+    Files --> Store
+    Files --> UI
+    
+    %% Backend connections
+    Backend --> FastAPIServer
+    FastAPIServer --> GET_TTS
+    FastAPIServer --> GET_VOICES
+    FastAPIServer --> GET_HEALTH
+    
+    GET_TTS --> Kokoro
+    
+    classDef browser fill:#e3f2fd,stroke:#1976d2,stroke-width:3px
+    classDef backend fill:#e8f5e9,stroke:#388e3c,stroke-width:3px
+    classDef files fill:#fce4ec,stroke:#c2185b,stroke-width:3px
+    
+    class Browser,NextJS,Pages,Components,State,Data,Audio,DBClient,AudioPlayer browser
+    class Backend,FastAPIServer,API,GET_TTS,GET_VOICES,GET_HEALTH,Kokoro backend
+    class Files,WordsFile,PronFile files
+            </div>
+        </div>
+        
+        <!-- Section 10: Technology Summary -->
+        <h2 id="section10">10. Technology Summary</h2>
+        
+        <div class="section">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th>Technology</th>
+                        <th>Purpose</th>
+                        <th>File Location</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Frontend Framework</strong></td>
+                        <td>Next.js 14</td>
+                        <td>React framework with SSR</td>
+                        <td>src/app/</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Language</strong></td>
+                        <td>TypeScript</td>
+                        <td>Type-safe JavaScript</td>
+                        <td>*.ts, *.tsx</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Styling</strong></td>
+                        <td>Tailwind CSS</td>
+                        <td>Utility-first CSS</td>
+                        <td>globals.css</td>
+                    </tr>
+                    <tr>
+                        <td><strong>State Management</strong></td>
+                        <td>Zustand</td>
+                        <td>Lightweight state management</td>
+                        <td>src/store/useAppStore.ts</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Local Storage</strong></td>
+                        <td>IndexedDB (idb)</td>
+                        <td>Offline data persistence</td>
+                        <td>src/lib/db.ts</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Backend Framework</strong></td>
+                        <td>FastAPI</td>
+                        <td>Python web framework</td>
+                        <td>backend/main.py</td>
+                    </tr>
+                    <tr>
+                        <td><strong>TTS Engine</strong></td>
+                        <td>Kokoro-82M</td>
+                        <td>Text-to-speech model</td>
+                        <td>Python package</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Data</strong></td>
+                        <td>TypeScript arrays</td>
+                        <td>Word and level data</td>
+                        <td>src/data/words.ts</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Pronunciations</strong></td>
+                        <td>Object map</td>
+                        <td>Spanish phonetic pronunciations</td>
+                        <td>src/lib/pronunciation.ts</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="section">
+            <h3>How to Run the App</h3>
+            
+            <h4>1. Start the Frontend</h4>
+            <pre>cd portuguese-br
+npm run dev</pre>
+            <p>Opens at: <code>http://localhost:3000</code></p>
+            
+            <h4>2. Start the Backend (for audio)</h4>
+            <pre>cd backend
+python3 main.py</pre>
+            <p>Server runs at: <code>http://localhost:8000</code></p>
+            
+            <h4>3. Test the API</h4>
+            <pre>curl http://localhost:8000/health
+# Returns: {"status": "ok"}</pre>
+        </div>
+        
+        <div class="success">
+            <strong>🎉 The app is now complete!</strong><br>
+            Users can learn 300 Brazilian Portuguese words across 10 levels, practice with flashcards, listen to pronunciations, and track their progress - all working offline after the first load!
+        </div>
+        
+        <div style="text-align: center; margin-top: 50px; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+            <p style="color: #666; margin-bottom: 10px;">📖 This documentation provides a complete understanding of how the app works</p>
+            <p style="color: #666;">💡 Open this HTML file in any browser to see the interactive diagrams</p>
+            <p style="color: #009c3b; margin-top: 15px; font-weight: bold;">Created for Português BR - Helping Spanish speakers learn Brazilian Portuguese 🇧🇷</p>
+        </div>
+    </div>
+    
+    <script>
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'default',
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis',
+                rankSpacing: 80,
+                nodeSpacing: 60
+            },
+            sequence: {
+                actorMargin: 80,
+                boxMargin: 15,
+                boxTextMargin: 10,
+                noteMargin: 25,
+                messageMargin: 50
+            },
+            classDiagram: {
+                memberSpacing: 20,
+                methodSpacing: 20
+            },
+            er: {
+                minEntityPadding: 30
+            }
+        });
+    </script>
+</body>
+</html>
