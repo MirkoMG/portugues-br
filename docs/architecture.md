@@ -590,7 +590,6 @@ portuguese-br/
 │   ├── lib/
 │   │   ├── types.ts         # TypeScript interfaces
 │   │   ├── db.ts            # IndexedDB operations
-│   │   ├── tts.ts           # TTS functions (deprecated)
 │   │   └── pronunciation.ts # Pronunciation guides
 │   └── store/
 │       └── useAppStore.ts   # Zustand store

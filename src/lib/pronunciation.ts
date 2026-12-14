@@ -1,27 +1,3 @@
-export function getSpanishPronunciation(pt: string): string {
-  return pt
-    .replace(/ã/g, 'an')
-    .replace(/ã/g, 'an')
-    .replace(/ão/g, 'áun')
-    .replace(/ões/g, 'óines')
-    .replace(/lh/g, 'y')
-    .replace(/nh/g, 'ñ')
-    .replace(/ç/g, 's')
-    .replace(/rr/g, 'r')
-    .replace(/de/g, 'di')
-    .replace(/para/g, 'pra')
-    .replace(/eu/g, 'éu')
-    .replace(/oi/g, 'óyi')
-    .replace(/ou/g, 'óu')
-    .replace(/á/g, 'á')
-    .replace(/é/g, 'é')
-    .replace(/í/g, 'í')
-    .replace(/ó/g, 'ó')
-    .replace(/ú/g, 'ú')
-    .replace(/ô/g, 'ó')
-    .replace(/ã/g, 'an');
-}
-
 export const pronunciations: Record<string, { word: string; phrase: string }> = {
   'E aí?': { word: 'E áyi', phrase: 'E áyi, belesa' },
   'Beleza': { word: 'Belesa', phrase: 'Belesa?' },

@@ -55,7 +55,13 @@ if [ ! -d "backend/venv" ]; then
     python3 -m venv venv
     echo "Activating and installing dependencies..."
     source venv/bin/activate
-    pip install fastapi uvicorn kokoro torch numpy > /dev/null 2>&1
+    if ! pip install -r requirements.txt; then
+        echo "✗ Failed to install backend dependencies (see errors above)."
+        deactivate
+        cd ..
+        rm -rf backend/venv  # so the next run retries the install
+        exit 1
+    fi
     cd ..
 fi
 

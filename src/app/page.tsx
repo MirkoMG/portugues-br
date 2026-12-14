@@ -1,20 +1,24 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useAppStore } from '@/store/useAppStore';
+import { useAppStore, displayStreak, MAX_LEVEL } from '@/store/useAppStore';
 import { levels } from '@/data/words';
 import { Word } from '@/lib/types';
 import { pronunciations } from '@/lib/pronunciation';
 import { conjugations } from '@/data/conjugations';
 import { usageTips } from '@/data/usageTips';
 
+const TTS_URL = process.env.NEXT_PUBLIC_TTS_URL ?? 'http://localhost:8000';
+
 export default function Home() {
-  const { words, progress, currentLevel, isLoading, initialize, markAsLearned, completeLevel, getCurrentLevelWords, getLearnedCount } = useAppStore();
+  const {
+    words, progress, unlockedLevel, viewingLevel, isLoading,
+    initialize, setViewingLevel, markAsLearned, completeLevel, getViewingLevelWords, getLearnedCount,
+  } = useAppStore();
   const [view, setView] = useState<'levels' | 'words' | 'flashcard'>('levels');
   const [selectedWord, setSelectedWord] = useState<Word | null>(null);
   const [isFlipped, setIsFlipped] = useState(false);
   const [selectedVoice, setSelectedVoice] = useState('pf_dora');
-  const [showPhrase, setShowPhrase] = useState(false);
   const [conjugationTab, setConjugationTab] = useState<'present' | 'past' | 'future'>('present');
 
   const voices = [
@@ -35,33 +39,43 @@ export default function Home() {
     );
   }
 
-  const currentLevelWords = getCurrentLevelWords();
+  const currentLevelWords = getViewingLevelWords();
   const learnedInLevel = currentLevelWords.filter(w => w.learned).length;
   const totalWords = words.length;
-  const relatedWords = words.filter(w => w.category === selectedWord?.category && w.id !== selectedWord?.id).slice(0, 4);
-  const wordConjugation = conjugations[selectedWord?.portuguese?.trim() || ''];
-  const usageTip = usageTips[selectedWord?.portuguese?.trim() || ''];
+  const selectedIndex = selectedWord ? currentLevelWords.findIndex(w => w.id === selectedWord.id) : -1;
+  // Only suggest words from the level being studied, so locked words can't be reached.
+  const relatedWords = selectedWord
+    ? currentLevelWords.filter(w => w.category === selectedWord.category && w.id !== selectedWord.id).slice(0, 4)
+    : [];
+  const wordConjugation = selectedWord ? conjugations[selectedWord.portuguese] : undefined;
+  const usageTip = selectedWord ? usageTips[selectedWord.portuguese] : undefined;
+  const pronunciation = selectedWord ? pronunciations[selectedWord.portuguese] : undefined;
+  const percent = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0);
+
+  const speakWithBrowser = (text: string) => {
+    if (!('speechSynthesis' in window)) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'pt-BR';
+    utterance.rate = 0.8;
+    speechSynthesis.speak(utterance);
+  };
 
   const playAudio = async (text: string) => {
     try {
-      const response = await fetch(`http://localhost:8000/tts?text=${encodeURIComponent(text)}&voice=${selectedVoice}`);
-      if (!response.ok) {
-        console.log('Error:', response.status);
-        return;
-      }
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio();
-      
-      audio.onloadeddata = () => {
-        audio.play().catch(e => console.log('Play error:', e));
-      };
-      audio.onerror = (e) => {
-        console.log('Audio load error:', e);
-      };
-      audio.src = url;
+      const response = await fetch(`${TTS_URL}/tts?text=${encodeURIComponent(text)}&voice=${selectedVoice}`);
+      if (!response.ok) throw new Error(`TTS HTTP ${response.status}`);
+      const url = URL.createObjectURL(await response.blob());
+      const audio = new Audio(url);
+      const release = () => URL.revokeObjectURL(url);
+      audio.onended = release;
+      audio.onerror = release;
+      await audio.play().catch(e => {
+        release();
+        throw e;
+      });
     } catch (error) {
-      console.log('TTS no disponible:', error);
+      console.log('Servidor TTS no disponible, usando voz del navegador:', error);
+      speakWithBrowser(text);
     }
   };
 
@@ -73,18 +87,16 @@ export default function Home() {
 
   const handleNextWord = () => {
     if (!selectedWord) return;
-    const currentIndex = currentLevelWords.findIndex(w => w.id === selectedWord.id);
-    if (currentIndex < currentLevelWords.length - 1) {
-      setSelectedWord(currentLevelWords[currentIndex + 1]);
+    if (selectedIndex >= 0 && selectedIndex < currentLevelWords.length - 1) {
+      setSelectedWord(currentLevelWords[selectedIndex + 1]);
       setIsFlipped(false);
     }
   };
 
   const handlePreviousWord = () => {
     if (!selectedWord) return;
-    const currentIndex = currentLevelWords.findIndex(w => w.id === selectedWord.id);
-    if (currentIndex > 0) {
-      setSelectedWord(currentLevelWords[currentIndex - 1]);
+    if (selectedIndex > 0) {
+      setSelectedWord(currentLevelWords[selectedIndex - 1]);
       setIsFlipped(false);
     }
   };
@@ -96,16 +108,22 @@ export default function Home() {
     }
   };
 
+  const canUnlockNext =
+    currentLevelWords.length > 0 &&
+    learnedInLevel === currentLevelWords.length &&
+    viewingLevel === unlockedLevel &&
+    unlockedLevel < MAX_LEVEL;
+
   const handleCompleteLevel = async () => {
-    if (currentLevel < 10) {
-      await completeLevel(currentLevel);
+    if (canUnlockNext) {
+      await completeLevel(viewingLevel);
       setView('levels');
     }
   };
 
-  const handleLevelClick = (levelId: number) => {
-    if (levelId <= currentLevel) {
-      useAppStore.setState({ currentLevel: levelId });
+  const openLevel = (levelId: number) => {
+    if (levelId <= unlockedLevel) {
+      setViewingLevel(levelId);
       setView('words');
     }
   };
@@ -135,9 +153,9 @@ export default function Home() {
                   {selectedWord.portuguese}
                 </div>
                 
-                {pronunciations[selectedWord.portuguese] && (
+                {pronunciation && (
                   <div className="text-2xl text-yellow-200 mb-4 font-medium">
-                    [{pronunciations[selectedWord.portuguese].word}]
+                    [{pronunciation.word}]
                   </div>
                 )}
                 
@@ -168,12 +186,12 @@ export default function Home() {
                 </div>
                 
                 <div className="text-3xl font-bold text-white mb-3 text-center drop-shadow-lg">
-                  "{selectedWord.phrase}"
+                  &ldquo;{selectedWord.phrase}&rdquo;
                 </div>
                 
-                {pronunciations[selectedWord.portuguese] && (
+                {pronunciation && (
                   <div className="text-xl text-yellow-200 mb-4 font-medium">
-                    [{pronunciations[selectedWord.portuguese].phrase}]
+                    [{pronunciation.phrase}]
                   </div>
                 )}
                 
@@ -200,15 +218,15 @@ export default function Home() {
               <button
                 onClick={handlePreviousWord}
                 className="text-green-600 hover:text-green-800 disabled:opacity-50 font-medium"
-                disabled={currentLevelWords.findIndex(w => w.id === selectedWord.id) === 0}
+                disabled={selectedIndex <= 0}
               >
                 ← Anterior
               </button>
-              <span className="text-gray-500">{currentLevelWords.findIndex(w => w.id === selectedWord.id) + 1} / {currentLevelWords.length}</span>
+              <span className="text-gray-500">{selectedIndex + 1} / {currentLevelWords.length}</span>
               <button
                 onClick={handleNextWord}
                 className="text-green-600 hover:text-green-800 disabled:opacity-50 font-medium"
-                disabled={currentLevelWords.findIndex(w => w.id === selectedWord.id) === currentLevelWords.length - 1}
+                disabled={selectedIndex < 0 || selectedIndex === currentLevelWords.length - 1}
               >
                 Siguiente →
               </button>
@@ -227,7 +245,7 @@ export default function Home() {
               </div>
             )}
 
-            {learnedInLevel === currentLevelWords.length && currentLevel < 10 && (
+            {canUnlockNext && (
               <button
                 onClick={handleCompleteLevel}
                 className="bg-yellow-500 hover:bg-yellow-400 text-blue-900 py-3 px-6 rounded-full font-semibold transition-colors"
@@ -308,7 +326,7 @@ export default function Home() {
                     }}
                     className="text-left p-3 rounded-lg bg-gray-50 hover:bg-green-50 transition-colors border border-gray-100 hover:border-green-200"
                   >
-                    <div className="text-sm font-semibold text-gray-800">{word.portuguese.trim()}</div>
+                    <div className="text-sm font-semibold text-gray-800">{word.portuguese}</div>
                     <div className="text-xs text-gray-500">{word.spanishMeaning}</div>
                   </button>
                 ))}
@@ -333,13 +351,13 @@ export default function Home() {
 
           <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
             <h2 className="text-2xl font-bold text-indigo-800 mb-2">
-              Nivel {currentLevel}: {levels[currentLevel - 1]?.title}
+              Nivel {viewingLevel}: {levels[viewingLevel - 1]?.title}
             </h2>
-            <p className="text-gray-600 mb-4">{levels[currentLevel - 1]?.description}</p>
+            <p className="text-gray-600 mb-4">{levels[viewingLevel - 1]?.description}</p>
             <div className="bg-gray-100 rounded-full h-3 mb-2">
               <div
                 className="bg-green-500 h-3 rounded-full transition-all"
-                style={{ width: `${(learnedInLevel / currentLevelWords.length) * 100}%` }}
+                style={{ width: `${percent(learnedInLevel, currentLevelWords.length)}%` }}
               />
             </div>
             <div className="text-sm text-gray-600 text-center">
@@ -405,21 +423,21 @@ export default function Home() {
             </div>
             <div className="text-right">
               <div className="text-sm text-gray-500">Racha actual</div>
-              <div className="text-2xl font-bold text-yellow-600">🔥 {progress.streak}</div>
+              <div className="text-2xl font-bold text-yellow-600">🔥 {displayStreak(progress)}</div>
             </div>
           </div>
           <div className="bg-gray-200 rounded-full h-3 overflow-hidden">
             <div
               className="bg-gradient-to-r from-green-500 to-yellow-400 h-3 rounded-full transition-all"
-              style={{ width: `${(getLearnedCount() / totalWords) * 100}%` }}
+              style={{ width: `${percent(getLearnedCount(), totalWords)}%` }}
             />
           </div>
         </div>
 
         <div className="bg-white rounded-2xl shadow-lg p-6 mb-6 border-l-4 border-green-500">
-          <h2 className="text-xl font-bold text-blue-800 mb-4">Nivel actual: {currentLevel}</h2>
+          <h2 className="text-xl font-bold text-blue-800 mb-4">Nivel actual: {unlockedLevel}</h2>
           <button
-            onClick={() => setView('words')}
+            onClick={() => openLevel(unlockedLevel)}
             className="w-full bg-green-600 hover:bg-green-700 text-white py-4 px-6 rounded-xl font-semibold text-lg transition-colors shadow-lg"
           >
             📚 Continuar aprendiendo
@@ -430,15 +448,15 @@ export default function Home() {
           {levels.map((level) => {
             const levelWords = words.filter(w => w.level === level.id);
             const learned = levelWords.filter(w => w.learned).length;
-            const isUnlocked = level.id <= currentLevel;
+            const isUnlocked = level.id <= unlockedLevel;
 
             return (
               <div
                 key={level.id}
-                onClick={() => handleLevelClick(level.id)}
+                onClick={() => openLevel(level.id)}
                 className={`bg-white rounded-xl p-4 shadow-md transition-all border-l-4 ${
                   isUnlocked 
-                    ? level.id <= currentLevel - 1 
+                    ? level.id < unlockedLevel 
                       ? 'border-green-500 cursor-pointer hover:shadow-lg hover:bg-green-50' 
                       : 'border-yellow-400 cursor-pointer hover:shadow-lg hover:bg-yellow-50'
                     : 'border-gray-300 opacity-50 cursor-not-allowed'

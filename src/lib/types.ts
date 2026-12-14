@@ -23,6 +23,7 @@ export interface Level {
 }
 
 export interface UserProgress {
+  /** Highest level the user has unlocked (not the level being viewed). */
   currentLevel: number;
   totalLearned: number;
   streak: number;
@@ -30,8 +31,4 @@ export interface UserProgress {
   levelStats: {
     [level: number]: { learned: number; reviewed: number };
   };
-}
-
-export interface AudioCache {
-  [wordId: number]: string;
 }

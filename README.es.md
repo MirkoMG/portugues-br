@@ -41,13 +41,15 @@ npm run dev
 
 # En otra terminal, para audio:
 cd backend
-pip install fastapi uvicorn kokoro torch numpy
+pip install -r requirements.txt
 python main.py
 ```
 
 Luego abre:
 - **App:** http://localhost:3000
 - **Swagger Docs:** http://localhost:8000/docs
+
+Si el backend corre en otra dirección, define `NEXT_PUBLIC_TTS_URL` (por ejemplo en `.env.local`). Si el backend no está disponible, la app usa la voz integrada del navegador.
 
 ---
 
@@ -78,7 +80,7 @@ npm install
 cd backend
 python -m venv venv
 source venv/bin/activate
-pip install fastapi uvicorn kokoro torch numpy
+pip install -r requirements.txt
 ```
 
 ### Limpiar (Reiniciar al estado original)
