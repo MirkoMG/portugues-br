@@ -18,6 +18,8 @@ Una app para aprender portugués brasileño diseñada para hispanohablantes. Apr
 - 🇧🇷 **UI con la bandera brasileña** - Tema verde, amarillo y azul
 - 📖 **Pronunciación en español** - Guías fonéticas
 - 🔄 **Seguimiento de progreso** - Rachas y completado de niveles
+- 🔁 **Repetición espaciada** - Repaso diario de las palabras aprendidas, según qué tan bien las recuerdas
+- ⌨️ **Atajos de teclado** - Espacio voltear · ←/→ navegar · Enter aprendido · P escuchar · Esc volver
 - 📚 **API Swagger** - Documentación interactiva de TTS
 
 ## Inicio Rápido
