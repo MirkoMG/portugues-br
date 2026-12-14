@@ -11,6 +11,12 @@ export interface Word {
   category: string;
   learned: boolean;
   timesReviewed: number;
+  /** Spaced repetition: days until the next review after the last one. */
+  interval?: number;
+  /** Spaced repetition: growth factor applied to the interval. */
+  ease?: number;
+  /** Spaced repetition: local date (YYYY-MM-DD) the word is next due. */
+  dueDate?: string;
 }
 
 export interface Level {
@@ -23,6 +29,7 @@ export interface Level {
 }
 
 export interface UserProgress {
+  /** Highest level the user has unlocked (not the level being viewed). */
   currentLevel: number;
   totalLearned: number;
   streak: number;
@@ -30,8 +37,4 @@ export interface UserProgress {
   levelStats: {
     [level: number]: { learned: number; reviewed: number };
   };
-}
-
-export interface AudioCache {
-  [wordId: number]: string;
 }

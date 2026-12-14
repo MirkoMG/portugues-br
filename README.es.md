@@ -18,6 +18,8 @@ Una app para aprender portugués brasileño diseñada para hispanohablantes. Apr
 - 🇧🇷 **UI con la bandera brasileña** - Tema verde, amarillo y azul
 - 📖 **Pronunciación en español** - Guías fonéticas
 - 🔄 **Seguimiento de progreso** - Rachas y completado de niveles
+- 🔁 **Repetición espaciada** - Repaso diario de las palabras aprendidas, según qué tan bien las recuerdas
+- ⌨️ **Atajos de teclado** - Espacio voltear · ←/→ navegar · Enter aprendido · P escuchar · Esc volver
 - 📚 **API Swagger** - Documentación interactiva de TTS
 
 ## Inicio Rápido
@@ -41,13 +43,15 @@ npm run dev
 
 # En otra terminal, para audio:
 cd backend
-pip install fastapi uvicorn kokoro torch numpy
+pip install -r requirements.txt
 python main.py
 ```
 
 Luego abre:
 - **App:** http://localhost:3000
 - **Swagger Docs:** http://localhost:8000/docs
+
+Si el backend corre en otra dirección, define `NEXT_PUBLIC_TTS_URL` (por ejemplo en `.env.local`). Si el backend no está disponible, la app usa la voz integrada del navegador.
 
 ---
 
@@ -78,7 +82,7 @@ npm install
 cd backend
 python -m venv venv
 source venv/bin/activate
-pip install fastapi uvicorn kokoro torch numpy
+pip install -r requirements.txt
 ```
 
 ### Limpiar (Reiniciar al estado original)

@@ -1,7 +1,6 @@
 from fastapi import FastAPI, Query
 from fastapi.responses import Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from kokoro import KPipeline
 import torch
 import io
@@ -41,9 +40,14 @@ print("Loading Kokoro pipeline...")
 pipeline = KPipeline(lang_code='p', repo_id='hexgrad/Kokoro-82M')
 print("Kokoro loaded successfully!")
 
-def tensor_to_wav(audio_tensor, sample_rate=24000):
-    audio_np = audio_tensor.cpu().detach().numpy().flatten()
-    audio_int16 = (audio_np * 32767).astype(np.int16)
+def to_numpy(audio):
+    if isinstance(audio, torch.Tensor):
+        audio = audio.detach().cpu().numpy()
+    return np.asarray(audio, dtype=np.float32).flatten()
+
+def samples_to_wav(audio_np, sample_rate=24000):
+    # Clip first: values outside [-1, 1] would wrap around in int16 and crackle.
+    audio_int16 = (np.clip(audio_np, -1.0, 1.0) * 32767).astype(np.int16)
     
     buffer = io.BytesIO()
     with wave.open(buffer, 'wb') as wav_file:
@@ -67,18 +71,19 @@ def tensor_to_wav(audio_tensor, sample_rate=24000):
         500: {"description": "Error generating audio"}
     }
 )
-async def text_to_speech(text: str = Query(..., description="Text to convert to speech", example="Olá, tudo bem?"), 
+def text_to_speech(text: str = Query(..., description="Text to convert to speech", example="Olá, tudo bem?"), 
                           voice: str = Query("pf_dora", description="Voice ID", enum=["pf_dora", "pm_alex", "pm_santa"])):
     try:
-        result = list(pipeline(text, voice=voice))
-        
-        wav_data = b""
-        for item in result:
-            audio_tensor = item.output.audio
-            wav_data += tensor_to_wav(audio_tensor)
+        # Plain `def` (not async) so FastAPI runs this blocking inference in a
+        # threadpool instead of stalling the event loop.
+        # Long text is split into several chunks: join the samples and write a
+        # single WAV, since concatenated WAV files only play the first chunk.
+        chunks = [to_numpy(item.audio) for item in pipeline(text, voice=voice) if item.audio is not None]
+        if not chunks:
+            return Response(content="No audio generated", status_code=500)
 
         return Response(
-            content=wav_data,
+            content=samples_to_wav(np.concatenate(chunks)),
             media_type="audio/wav"
         )
     except Exception as e:

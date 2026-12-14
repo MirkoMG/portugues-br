@@ -584,13 +584,15 @@ portuguese-br/
 │   │   ├── page.tsx          # Main app component
 │   │   ├── layout.tsx       # Root layout
 │   │   └── globals.css      # Global styles
-│   ├── components/          # React components
+│   ├── components/          # Flashcard and ReviewSession screens
 │   ├── data/
 │   │   └── words.ts         # 300 words data
 │   ├── lib/
 │   │   ├── types.ts         # TypeScript interfaces
 │   │   ├── db.ts            # IndexedDB operations
-│   │   ├── tts.ts           # TTS functions (deprecated)
+│   │   ├── srs.ts           # Spaced repetition scheduling
+│   │   ├── useTts.ts        # Audio playback, voice choice, server status
+│   │   ├── useKeyboard.ts   # Keyboard shortcuts
 │   │   └── pronunciation.ts # Pronunciation guides
 │   └── store/
 │       └── useAppStore.ts   # Zustand store

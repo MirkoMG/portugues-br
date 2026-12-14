@@ -18,6 +18,8 @@ A Portuguese learning app for Spanish speakers. Learn Brazilian Portuguese throu
 - 🇧🇷 **Brazilian Flag UI** - Green, yellow, blue theme
 - 📖 **Spanish Pronunciations** - Phonetic guides
 - 🔄 **Progress Tracking** - Streaks and level completion
+- 🔁 **Spaced Repetition** - Daily review of learned words, scheduled by how well you remember them
+- ⌨️ **Keyboard Shortcuts** - Space flip · ←/→ navigate · Enter mark learned · P play · Esc back
 - 📚 **Swagger API** - Interactive TTS documentation
 
 ## Quick Start
@@ -51,13 +53,15 @@ npm run dev
 
 # Start backend for audio (in another terminal)
 cd backend
-pip install fastapi uvicorn kokoro torch numpy
+pip install -r requirements.txt
 python main.py
 ```
 
 Then open:
 - **App:** http://localhost:3000
 - **Swagger Docs:** http://localhost:8000/docs
+
+If the backend runs somewhere else, set `NEXT_PUBLIC_TTS_URL` (e.g. in `.env.local`). When the backend is unreachable, the app falls back to the browser's built-in voice.
 
 ---
 
@@ -103,7 +107,7 @@ source venv/bin/activate
 venv\Scripts\activate
 
 # Install dependencies
-pip install fastapi uvicorn kokoro torch numpy
+pip install -r requirements.txt
 ```
 
 ### Clean Up (Reset to Fresh State)
