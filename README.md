@@ -18,6 +18,8 @@ A Portuguese learning app for Spanish speakers. Learn Brazilian Portuguese throu
 - 🇧🇷 **Brazilian Flag UI** - Green, yellow, blue theme
 - 📖 **Spanish Pronunciations** - Phonetic guides
 - 🔄 **Progress Tracking** - Streaks and level completion
+- 🔁 **Spaced Repetition** - Daily review of learned words, scheduled by how well you remember them
+- ⌨️ **Keyboard Shortcuts** - Space flip · ←/→ navigate · Enter mark learned · P play · Esc back
 - 📚 **Swagger API** - Interactive TTS documentation
 
 ## Quick Start

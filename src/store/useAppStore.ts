@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { Word, UserProgress } from '@/lib/types';
 import { getAllWords, updateWord, updateWords, getProgress, saveProgress } from '@/lib/db';
 import { words as seedWords, levels } from '@/data/words';
+import { localDate, initialSchedule, scheduleReview } from '@/lib/srs';
 
 export const MAX_LEVEL = levels.length;
 
@@ -16,7 +17,8 @@ interface AppState {
   initialize: () => Promise<void>;
   setViewingLevel: (level: number) => void;
   markAsLearned: (wordId: number) => Promise<void>;
-  markAsReviewed: (wordId: number) => Promise<void>;
+  markAsUnlearned: (wordId: number) => Promise<void>;
+  reviewWord: (wordId: number, remembered: boolean) => Promise<void>;
   completeLevel: (level: number) => Promise<void>;
   getViewingLevelWords: () => Word[];
   getLearnedCount: () => number;
@@ -32,20 +34,14 @@ const defaultProgress: UserProgress = {
   levelStats: Object.fromEntries(levels.map(l => [l.id, emptyStats()])),
 };
 
-/** YYYY-MM-DD in the user's local time zone. */
-function localDate(offsetDays = 0): string {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${mm}-${dd}`;
-}
-
-/** Streak after studying today. */
-function nextStreak(progress: UserProgress): number {
-  if (progress.lastStudyDate === localDate()) return Math.max(progress.streak, 1);
-  if (progress.lastStudyDate === localDate(-1)) return progress.streak + 1;
-  return 1;
+/** Streak fields after studying (learning or reviewing) today. */
+function studiedToday(progress: UserProgress): Pick<UserProgress, 'streak' | 'lastStudyDate'> {
+  const last = progress.lastStudyDate;
+  const streak =
+    last === localDate() ? Math.max(progress.streak, 1)
+    : last === localDate(-1) ? progress.streak + 1
+    : 1;
+  return { streak, lastStudyDate: localDate() };
 }
 
 /** Streak to display: it lapses once a whole day has been missed. */
@@ -64,8 +60,15 @@ function mergeWords(stored: Word[]): { merged: Word[]; changed: Word[] } {
   const changed: Word[] = [];
   const merged = seedWords.map(seed => {
     const prev = byId.get(seed.id);
-    const word = prev
-      ? { ...seed, learned: prev.learned, timesReviewed: prev.timesReviewed }
+    const word: Word = prev
+      ? {
+          ...seed,
+          learned: prev.learned,
+          timesReviewed: prev.timesReviewed,
+          interval: prev.interval,
+          ease: prev.ease,
+          dueDate: prev.dueDate,
+        }
       : seed;
     if (!prev || JSON.stringify(prev) !== JSON.stringify(word)) changed.push(word);
     return word;
@@ -111,15 +114,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     const word = words.find(w => w.id === wordId);
     if (!word || word.learned) return;
 
-    const updatedWord = { ...word, learned: true };
+    const updatedWord: Word = { ...word, learned: true, ...initialSchedule() };
     await updateWord(updatedWord);
 
     const stats = progress.levelStats[word.level] ?? emptyStats();
     const newProgress: UserProgress = {
       ...progress,
+      ...studiedToday(progress),
       totalLearned: progress.totalLearned + 1,
-      streak: nextStreak(progress),
-      lastStudyDate: localDate(),
       levelStats: {
         ...progress.levelStats,
         [word.level]: { ...stats, learned: stats.learned + 1 },
@@ -133,17 +135,53 @@ export const useAppStore = create<AppState>((set, get) => ({
     });
   },
 
-  markAsReviewed: async (wordId: number) => {
+  markAsUnlearned: async (wordId: number) => {
     const { words, progress } = get();
     const word = words.find(w => w.id === wordId);
-    if (!word) return;
+    if (!word || !word.learned) return;
 
-    const updatedWord = { ...word, timesReviewed: word.timesReviewed + 1 };
+    const updatedWord: Word = {
+      ...word,
+      learned: false,
+      interval: undefined,
+      ease: undefined,
+      dueDate: undefined,
+    };
     await updateWord(updatedWord);
 
     const stats = progress.levelStats[word.level] ?? emptyStats();
     const newProgress: UserProgress = {
       ...progress,
+      totalLearned: Math.max(0, progress.totalLearned - 1),
+      levelStats: {
+        ...progress.levelStats,
+        [word.level]: { ...stats, learned: Math.max(0, stats.learned - 1) },
+      },
+    };
+    await saveProgress(newProgress);
+
+    set({
+      words: words.map(w => (w.id === wordId ? updatedWord : w)),
+      progress: newProgress,
+    });
+  },
+
+  reviewWord: async (wordId: number, remembered: boolean) => {
+    const { words, progress } = get();
+    const word = words.find(w => w.id === wordId);
+    if (!word || !word.learned) return;
+
+    const updatedWord: Word = {
+      ...word,
+      ...scheduleReview(word, remembered),
+      timesReviewed: word.timesReviewed + 1,
+    };
+    await updateWord(updatedWord);
+
+    const stats = progress.levelStats[word.level] ?? emptyStats();
+    const newProgress: UserProgress = {
+      ...progress,
+      ...studiedToday(progress),
       levelStats: {
         ...progress.levelStats,
         [word.level]: { ...stats, reviewed: stats.reviewed + 1 },

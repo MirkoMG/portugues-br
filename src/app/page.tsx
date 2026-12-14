@@ -1,35 +1,104 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAppStore, displayStreak, MAX_LEVEL } from '@/store/useAppStore';
 import { levels } from '@/data/words';
-import { Word } from '@/lib/types';
-import { pronunciations } from '@/lib/pronunciation';
-import { conjugations } from '@/data/conjugations';
-import { usageTips } from '@/data/usageTips';
+import { dueWords, nextDueDate, localDate } from '@/lib/srs';
+import { useTts, VOICES } from '@/lib/useTts';
+import Flashcard from '@/components/Flashcard';
+import ReviewSession, { SESSION_SIZE } from '@/components/ReviewSession';
 
-const TTS_URL = process.env.NEXT_PUBLIC_TTS_URL ?? 'http://localhost:8000';
+type View = 'levels' | 'words' | 'flashcard' | 'review';
+
+interface Route {
+  view: View;
+  level?: number;
+  wordId?: number;
+}
+
+/** The current screen lives in the URL so Back/Forward and reloads work. */
+function routeToSearch(route: Route): string {
+  switch (route.view) {
+    case 'levels':
+      return '';
+    case 'words':
+      return `?level=${route.level}`;
+    case 'flashcard':
+      return `?level=${route.level}&word=${route.wordId}`;
+    case 'review':
+      return '?review';
+  }
+}
+
+function searchToRoute(search: string): Route {
+  const params = new URLSearchParams(search);
+  if (params.has('review')) return { view: 'review' };
+  const level = Number(params.get('level')) || undefined;
+  const wordId = Number(params.get('word')) || undefined;
+  if (level && wordId) return { view: 'flashcard', level, wordId };
+  if (level) return { view: 'words', level };
+  return { view: 'levels' };
+}
+
+/** Locked levels and unknown words fall back to the nearest valid screen. */
+function sanitize(route: Route): Route {
+  const { unlockedLevel, words } = useAppStore.getState();
+  if (route.view === 'words' || route.view === 'flashcard') {
+    if (!route.level || route.level < 1 || route.level > unlockedLevel) return { view: 'levels' };
+    if (route.view === 'flashcard' && !words.some(w => w.id === route.wordId && w.level === route.level)) {
+      return { view: 'words', level: route.level };
+    }
+  }
+  return route;
+}
+
+function formatDate(isoDate: string): string {
+  if (isoDate === localDate(1)) return 'mañana';
+  const [y, m, d] = isoDate.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('es', { day: 'numeric', month: 'short' });
+}
 
 export default function Home() {
   const {
     words, progress, unlockedLevel, viewingLevel, isLoading,
-    initialize, setViewingLevel, markAsLearned, completeLevel, getViewingLevelWords, getLearnedCount,
+    initialize, setViewingLevel, completeLevel, getViewingLevelWords,
   } = useAppStore();
-  const [view, setView] = useState<'levels' | 'words' | 'flashcard'>('levels');
-  const [selectedWord, setSelectedWord] = useState<Word | null>(null);
-  const [isFlipped, setIsFlipped] = useState(false);
-  const [selectedVoice, setSelectedVoice] = useState('pf_dora');
-  const [conjugationTab, setConjugationTab] = useState<'present' | 'past' | 'future'>('present');
+  const { voice, setVoice, source, checkServer, play } = useTts();
+  const [route, setRoute] = useState<Route>({ view: 'levels' });
 
-  const voices = [
-    { id: 'pf_dora', name: 'Dora', gender: 'female', emoji: '👩' },
-    { id: 'pm_alex', name: 'Alex', gender: 'male', emoji: '👨' },
-    { id: 'pm_santa', name: 'Santa', gender: 'male', emoji: '👴' },
-  ];
+  const applyRoute = useCallback(
+    (next: Route): Route => {
+      const safe = sanitize(next);
+      if (safe.level) setViewingLevel(safe.level);
+      setRoute(safe);
+      return safe;
+    },
+    [setViewingLevel],
+  );
+
+  const navigate = useCallback(
+    (next: Route, { replace = false } = {}) => {
+      const safe = applyRoute(next);
+      const url = window.location.pathname + routeToSearch(safe);
+      if (replace) {
+        window.history.replaceState(null, '', url);
+      } else {
+        window.history.pushState(null, '', url);
+        window.scrollTo(0, 0);
+      }
+    },
+    [applyRoute],
+  );
 
   useEffect(() => {
-    initialize();
-  }, [initialize]);
+    initialize().then(() => {
+      const safe = applyRoute(searchToRoute(window.location.search));
+      window.history.replaceState(null, '', window.location.pathname + routeToSearch(safe));
+    });
+    const onPopState = () => applyRoute(searchToRoute(window.location.search));
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [initialize, applyRoute]);
 
   if (isLoading) {
     return (
@@ -39,74 +108,15 @@ export default function Home() {
     );
   }
 
+  const view = route.view;
   const currentLevelWords = getViewingLevelWords();
   const learnedInLevel = currentLevelWords.filter(w => w.learned).length;
   const totalWords = words.length;
-  const selectedIndex = selectedWord ? currentLevelWords.findIndex(w => w.id === selectedWord.id) : -1;
-  // Only suggest words from the level being studied, so locked words can't be reached.
-  const relatedWords = selectedWord
-    ? currentLevelWords.filter(w => w.category === selectedWord.category && w.id !== selectedWord.id).slice(0, 4)
-    : [];
-  const wordConjugation = selectedWord ? conjugations[selectedWord.portuguese] : undefined;
-  const usageTip = selectedWord ? usageTips[selectedWord.portuguese] : undefined;
-  const pronunciation = selectedWord ? pronunciations[selectedWord.portuguese] : undefined;
+  const learnedCount = words.filter(w => w.learned).length;
+  const dueCount = dueWords(words).length;
+  const nextReview = nextDueDate(words);
+  const selectedWord = view === 'flashcard' ? words.find(w => w.id === route.wordId) : undefined;
   const percent = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0);
-
-  const speakWithBrowser = (text: string) => {
-    if (!('speechSynthesis' in window)) return;
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'pt-BR';
-    utterance.rate = 0.8;
-    speechSynthesis.speak(utterance);
-  };
-
-  const playAudio = async (text: string) => {
-    try {
-      const response = await fetch(`${TTS_URL}/tts?text=${encodeURIComponent(text)}&voice=${selectedVoice}`);
-      if (!response.ok) throw new Error(`TTS HTTP ${response.status}`);
-      const url = URL.createObjectURL(await response.blob());
-      const audio = new Audio(url);
-      const release = () => URL.revokeObjectURL(url);
-      audio.onended = release;
-      audio.onerror = release;
-      await audio.play().catch(e => {
-        release();
-        throw e;
-      });
-    } catch (error) {
-      console.log('Servidor TTS no disponible, usando voz del navegador:', error);
-      speakWithBrowser(text);
-    }
-  };
-
-  const handleWordClick = (word: Word) => {
-    setSelectedWord(word);
-    setIsFlipped(false);
-    setView('flashcard');
-  };
-
-  const handleNextWord = () => {
-    if (!selectedWord) return;
-    if (selectedIndex >= 0 && selectedIndex < currentLevelWords.length - 1) {
-      setSelectedWord(currentLevelWords[selectedIndex + 1]);
-      setIsFlipped(false);
-    }
-  };
-
-  const handlePreviousWord = () => {
-    if (!selectedWord) return;
-    if (selectedIndex > 0) {
-      setSelectedWord(currentLevelWords[selectedIndex - 1]);
-      setIsFlipped(false);
-    }
-  };
-
-  const handleMarkLearned = async () => {
-    if (selectedWord) {
-      await markAsLearned(selectedWord.id);
-      setSelectedWord({ ...selectedWord, learned: true });
-    }
-  };
 
   const canUnlockNext =
     currentLevelWords.length > 0 &&
@@ -117,224 +127,30 @@ export default function Home() {
   const handleCompleteLevel = async () => {
     if (canUnlockNext) {
       await completeLevel(viewingLevel);
-      setView('levels');
+      navigate({ view: 'levels' });
     }
   };
 
   const openLevel = (levelId: number) => {
-    if (levelId <= unlockedLevel) {
-      setViewingLevel(levelId);
-      setView('words');
-    }
+    if (levelId <= unlockedLevel) navigate({ view: 'words', level: levelId });
   };
+
+  if (view === 'review') {
+    return <ReviewSession onExit={() => navigate({ view: 'levels' })} play={play} />;
+  }
 
   if (view === 'flashcard' && selectedWord) {
     return (
-      <div className="min-h-screen p-4 bg-gradient-to-b from-green-50 to-yellow-50">
-        <div className="max-w-md mx-auto">
-          <button
-            onClick={() => setView('words')}
-            className="mb-4 text-green-700 hover:text-green-900 font-semibold flex items-center gap-2"
-          >
-            ← Volver a palabras
-          </button>
-
-          {/* Card - Click to flip */}
-          <div className="relative h-96 cursor-pointer perspective-1000" onClick={() => setIsFlipped(!isFlipped)}>
-            <div className={`absolute w-full h-full transition-transform duration-500 preserve-3d ${isFlipped ? 'rotate-y-180' : ''}`}>
-              
-              {/* FRONT - Palavra (Brazilian Green) */}
-              <div className="absolute w-full h-full bg-gradient-to-br from-green-500 to-green-600 rounded-3xl shadow-2xl p-8 flex flex-col items-center justify-center backface-hidden">
-                <div className="absolute top-4 right-4 text-green-200 text-xs font-medium px-3 py-1 bg-white/20 rounded-full">
-                  PALAVRA
-                </div>
-                
-                <div className="text-5xl font-bold text-white mb-3 text-center drop-shadow-lg">
-                  {selectedWord.portuguese}
-                </div>
-                
-                {pronunciation && (
-                  <div className="text-2xl text-yellow-200 mb-4 font-medium">
-                    [{pronunciation.word}]
-                  </div>
-                )}
-                
-                <div className="text-xl text-white/90 mb-6">{selectedWord.spanishMeaning}</div>
-                
-                {selectedWord.spanishCognate && (
-                  <div className="text-sm text-yellow-200 bg-white/10 px-4 py-2 rounded-full">
-                    Cognado: {selectedWord.spanishCognate}
-                  </div>
-                )}
-                
-                <button
-                  onClick={(e) => { e.stopPropagation(); playAudio(selectedWord.portuguese); }}
-                  className="mt-auto bg-white text-green-600 hover:bg-yellow-100 px-6 py-3 rounded-full font-bold shadow-lg transition-all hover:scale-105 flex items-center gap-2"
-                >
-                  🔊 Ouvir palavra
-                </button>
-                
-                <div className="absolute bottom-4 text-white/50 text-xs">
-                  Toca para ver a frase →
-                </div>
-              </div>
-
-              {/* BACK - Frase (Brazilian Blue) */}
-              <div className="absolute w-full h-full bg-gradient-to-br from-blue-700 to-blue-800 rounded-3xl shadow-2xl p-8 flex flex-col items-center justify-center backface-hidden rotate-y-180">
-                <div className="absolute top-4 right-4 text-blue-200 text-xs font-medium px-3 py-1 bg-white/20 rounded-full">
-                  FRASE
-                </div>
-                
-                <div className="text-3xl font-bold text-white mb-3 text-center drop-shadow-lg">
-                  &ldquo;{selectedWord.phrase}&rdquo;
-                </div>
-                
-                {pronunciation && (
-                  <div className="text-xl text-yellow-200 mb-4 font-medium">
-                    [{pronunciation.phrase}]
-                  </div>
-                )}
-                
-                <div className="text-lg text-white/90 mb-2">{selectedWord.phraseMeaning}</div>
-                
-                <div className="text-sm text-blue-200 mt-2 mb-6">{selectedWord.spanishMeaning}</div>
-                
-                <button
-                  onClick={(e) => { e.stopPropagation(); playAudio(selectedWord.phrase); }}
-                  className="mt-auto bg-yellow-400 text-blue-800 hover:bg-yellow-300 px-6 py-3 rounded-full font-bold shadow-lg transition-all hover:scale-105 flex items-center gap-2"
-                >
-                  🔊 Ouvir frase
-                </button>
-                
-                <div className="absolute bottom-4 text-white/50 text-xs">
-                  ← Toca para ver a palavra
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-8 flex flex-col gap-3">
-            <div className="flex justify-between items-center text-sm text-gray-600">
-              <button
-                onClick={handlePreviousWord}
-                className="text-green-600 hover:text-green-800 disabled:opacity-50 font-medium"
-                disabled={selectedIndex <= 0}
-              >
-                ← Anterior
-              </button>
-              <span className="text-gray-500">{selectedIndex + 1} / {currentLevelWords.length}</span>
-              <button
-                onClick={handleNextWord}
-                className="text-green-600 hover:text-green-800 disabled:opacity-50 font-medium"
-                disabled={selectedIndex < 0 || selectedIndex === currentLevelWords.length - 1}
-              >
-                Siguiente →
-              </button>
-            </div>
-
-            {!selectedWord.learned ? (
-              <button
-                onClick={handleMarkLearned}
-                className="bg-green-600 hover:bg-green-700 text-white py-3 px-6 rounded-full font-semibold transition-colors shadow-lg"
-              >
-                ✓ Marcar como aprendido
-              </button>
-            ) : (
-              <div className="bg-green-100 text-green-700 py-3 px-6 rounded-full text-center font-semibold">
-                ✓ Ya aprendido
-              </div>
-            )}
-
-            {canUnlockNext && (
-              <button
-                onClick={handleCompleteLevel}
-                className="bg-yellow-500 hover:bg-yellow-400 text-blue-900 py-3 px-6 rounded-full font-semibold transition-colors"
-              >
-                🚀 Desbloquear siguiente nivel
-              </button>
-            )}
-          </div>
-
-          {/* Usage Tip */}
-          {usageTip && (
-            <div className="mt-6 bg-white rounded-xl p-4 shadow-md border-l-4 border-yellow-400">
-              <div className="text-xs font-semibold text-yellow-600 uppercase tracking-wide mb-1">💡 Dica de uso</div>
-              <p className="text-sm text-gray-700">{usageTip}</p>
-            </div>
-          )}
-
-          {/* Conjugations */}
-          {wordConjugation && (
-            <div className="mt-4 bg-white rounded-xl shadow-md overflow-hidden">
-              <div className="px-4 pt-4 pb-2">
-                <div className="text-xs font-semibold text-blue-600 uppercase tracking-wide mb-3">📝 Conjugações</div>
-                <div className="flex gap-2 mb-3">
-                  {(['present', 'past', 'future'] as const).map((tab) => (
-                    <button
-                      key={tab}
-                      onClick={() => setConjugationTab(tab)}
-                      className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${
-                        conjugationTab === tab
-                          ? 'bg-blue-600 text-white shadow'
-                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                      }`}
-                    >
-                      {tab === 'present' ? 'Presente' : tab === 'past' ? 'Passado' : 'Futuro'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="px-4 pb-4">
-                <div className="grid grid-cols-2 gap-2">
-                  {[
-                    { label: 'Eu', value: wordConjugation[conjugationTab].eu },
-                    { label: 'Você', value: wordConjugation[conjugationTab].voce },
-                    { label: 'Ele/Ela', value: wordConjugation[conjugationTab].eleEla },
-                    { label: 'Nós', value: wordConjugation[conjugationTab].nos },
-                    { label: 'Vocês', value: wordConjugation[conjugationTab].voces },
-                    { label: 'Eles/Elas', value: wordConjugation[conjugationTab].elesElas },
-                  ].map(({ label, value }) => (
-                    <div key={label} className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2">
-                      <span className="text-xs font-medium text-gray-500 w-14">{label}</span>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); playAudio(value); }}
-                        className="text-sm text-gray-800 hover:text-blue-600 flex items-center gap-1"
-                      >
-                        {value}
-                        <span className="text-xs">🔊</span>
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Related Words */}
-          {relatedWords.length > 0 && (
-            <div className="mt-4 bg-white rounded-xl shadow-md p-4">
-              <div className="text-xs font-semibold text-green-600 uppercase tracking-wide mb-3">
-                🔗 Palavras relacionadas
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {relatedWords.map((word) => (
-                  <button
-                    key={word.id}
-                    onClick={() => {
-                      setSelectedWord(word);
-                      setIsFlipped(false);
-                    }}
-                    className="text-left p-3 rounded-lg bg-gray-50 hover:bg-green-50 transition-colors border border-gray-100 hover:border-green-200"
-                  >
-                    <div className="text-sm font-semibold text-gray-800">{word.portuguese}</div>
-                    <div className="text-xs text-gray-500">{word.spanishMeaning}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+      <Flashcard
+        key={selectedWord.id}
+        word={selectedWord}
+        levelWords={currentLevelWords}
+        canUnlockNext={canUnlockNext}
+        onBack={() => navigate({ view: 'words', level: viewingLevel })}
+        onSelect={wordId => navigate({ view: 'flashcard', level: viewingLevel, wordId }, { replace: true })}
+        onCompleteLevel={handleCompleteLevel}
+        play={play}
+      />
     );
   }
 
@@ -343,7 +159,7 @@ export default function Home() {
       <div className="min-h-screen p-4">
         <div className="max-w-md mx-auto">
           <button
-            onClick={() => setView('levels')}
+            onClick={() => navigate({ view: 'levels' })}
             className="mb-4 text-indigo-600 hover:text-indigo-800 font-semibold"
           >
             ← Volver a niveles
@@ -369,7 +185,7 @@ export default function Home() {
             {currentLevelWords.map((word) => (
               <div
                 key={word.id}
-                onClick={() => handleWordClick(word)}
+                onClick={() => navigate({ view: 'flashcard', level: viewingLevel, wordId: word.id })}
                 className={`bg-white rounded-xl p-4 shadow-md cursor-pointer hover:shadow-lg transition-all ${
                   word.learned ? 'border-2 border-green-400' : ''
                 }`}
@@ -399,27 +215,38 @@ export default function Home() {
           <p className="text-gray-600">Aprende português brasileiro coloquial</p>
           
           <div className="mt-6 flex justify-center gap-2">
-            {voices.map((voice) => (
+            {VOICES.map((v) => (
               <button
-                key={voice.id}
-                onClick={() => setSelectedVoice(voice.id)}
+                key={v.id}
+                onClick={() => setVoice(v.id)}
                 className={`px-4 py-2 rounded-full text-sm font-semibold transition-all shadow-md ${
-                  selectedVoice === voice.id
+                  voice === v.id
                     ? 'bg-green-600 text-white'
                     : 'bg-white text-gray-700 hover:bg-yellow-100'
                 }`}
               >
-                {voice.emoji} {voice.name}
+                {v.emoji} {v.name}
               </button>
             ))}
           </div>
+          <button
+            onClick={checkServer}
+            title="Toca para comprobar de nuevo"
+            className="mt-3 text-xs text-gray-500 hover:text-gray-700"
+          >
+            {source === 'server'
+              ? '🔊 Audio: servidor Kokoro'
+              : source === 'browser'
+                ? '🗣️ Audio: voz del navegador (servidor no disponible)'
+                : '⏳ Comprobando audio…'}
+          </button>
         </div>
 
         <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
           <div className="flex justify-between items-center mb-4">
             <div>
               <div className="text-sm text-gray-500">Tu progreso</div>
-              <div className="text-2xl font-bold text-green-700">{getLearnedCount()} / {totalWords}</div>
+              <div className="text-2xl font-bold text-green-700">{learnedCount} / {totalWords}</div>
             </div>
             <div className="text-right">
               <div className="text-sm text-gray-500">Racha actual</div>
@@ -429,13 +256,27 @@ export default function Home() {
           <div className="bg-gray-200 rounded-full h-3 overflow-hidden">
             <div
               className="bg-gradient-to-r from-green-500 to-yellow-400 h-3 rounded-full transition-all"
-              style={{ width: `${percent(getLearnedCount(), totalWords)}%` }}
+              style={{ width: `${percent(learnedCount, totalWords)}%` }}
             />
           </div>
         </div>
 
         <div className="bg-white rounded-2xl shadow-lg p-6 mb-6 border-l-4 border-green-500">
           <h2 className="text-xl font-bold text-blue-800 mb-4">Nivel actual: {unlockedLevel}</h2>
+          {dueCount > 0 ? (
+            <button
+              onClick={() => navigate({ view: 'review' })}
+              className="w-full mb-3 bg-yellow-400 hover:bg-yellow-300 text-blue-900 py-4 px-6 rounded-xl font-semibold text-lg transition-colors shadow-lg"
+            >
+              🔁 Repasar ({Math.min(dueCount, SESSION_SIZE)}{dueCount > SESSION_SIZE ? ` de ${dueCount}` : ''})
+            </button>
+          ) : (
+            learnedCount > 0 && (
+              <div className="mb-3 text-center text-sm text-gray-500">
+                ✓ Todo repasado{nextReview ? ` · próximo repaso: ${formatDate(nextReview)}` : ''}
+              </div>
+            )
+          )}
           <button
             onClick={() => openLevel(unlockedLevel)}
             className="w-full bg-green-600 hover:bg-green-700 text-white py-4 px-6 rounded-xl font-semibold text-lg transition-colors shadow-lg"
